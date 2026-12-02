@@ -69,7 +69,7 @@ class ScreenshotsTest {
         compose.onNodeWithText("Botones de volumen").assertExists()
         shot("settings")
         compose.onNodeWithText("5 s").performScrollTo().performClick(); assertEquals(com.zirakusa.camara.data.Timer.S5, state.timer)   // Ajustes › Temporizador
-        compose.onNodeWithText("Personalización").performScrollTo().assertExists()
+        compose.onNodeWithText("Temas y personalización").performScrollTo().assertExists()
         shot("settings-timer")
         state.page = Page.CAMERA; state.changeMode(Mode.PHOTO)
         compose.onNodeWithContentDescription("Ajustes rápidos").performClick()

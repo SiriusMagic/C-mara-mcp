@@ -42,9 +42,14 @@ import com.zirakusa.camara.ui.Page
 import com.zirakusa.camara.ui.Panel
 import com.zirakusa.camara.ui.theme.CamaraTheme
 import kotlinx.coroutines.launch
+import android.content.Context
+import com.zirakusa.familia.Languages
 
 /** Creates the state and the camera, asks for permissions, keeps the camera in step with the settings, and the volume buttons shoot. */
 class MainActivity : ComponentActivity() {
+    /** Ajustes › Idioma (family module, as in Stone). */
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Languages.wrap(newBase))
+
     private lateinit var state: CamaraState
     private lateinit var camera: Camera
     private val allow = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions() }
