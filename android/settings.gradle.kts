@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Cámara"
 include(":app")
+include(":familia")

@@ -4,13 +4,7 @@
     <string name="close">Cerrar</string>
     <string name="cancel">Cancelar</string>
     <string name="accept">Aceptar</string>
-    <string name="done">Hecho</string>
     <string name="settings">Ajustes</string>
-    <string name="about">Acerca de</string>
-    <string name="privacy">Política de privacidad</string>
-    <string name="version_title">Versión</string>
-    <string name="themes">Temas</string>
-    <string name="accent">Color de acento</string>
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
@@ -22,14 +16,12 @@
     <string name="accent_pink">Rosa</string>
     <string name="accent_blue">Azul</string>
     <string name="accent_green">Verde</string>
-    <string name="mcp_title">Modo MCP</string>
     <string name="mcp_online">Conectado a internet</string>
     <string name="mcp_connecting">Conectando…</string>
     <string name="mcp_offline">Sin conexión</string>
     <string name="mcp_status_off">Apagado</string>
     <string name="hub_link_permission">Vincular con Gateway Hub</string>
     <string name="summary_permission">Resumen para Inicio</string>
-    <string name="mcp_settings_hint">Lo controla Arka: activarlo, permitirlo en local y crear tokens.</string>
     <string name="allow_text">Para hacer fotos y videos, permite la cámara y el micrófono (solo para el sonido de los videos). Todo se guarda en tu galería, en DCIM/Camera.</string>
     <string name="allow">Permitir</string>
     <string name="no_app">No hay una app para esto</string>
@@ -73,7 +65,6 @@
     <string name="timer_off">No</string>
     <string name="timer_hint">Se ve en grande en la pantalla, con un pitido cada segundo si el sonido está activado. Toca el disparador para cancelarla.</string>
     <string name="countdown_cancel">Toca el disparador para cancelar</string>
-    <string name="personalization">Personalización</string>
     <string name="more_hint">Más modos</string>
     <string name="quick">Ajustes rápidos</string>
     <string name="hdr">HDR</string>
