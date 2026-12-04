@@ -1,6 +1,7 @@
 package com.zirakusa.camara.ui.screens
 
 import com.zirakusa.camara.data.Timer
+import com.zirakusa.familia.hub.HubIpc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,6 @@ import com.zirakusa.camara.data.Quality
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.sp
 import com.zirakusa.camara.R
-import com.zirakusa.camara.mcp.McpMode
-import com.zirakusa.camara.mcp.RelayLink
 import com.zirakusa.camara.ui.Page
 import com.zirakusa.camara.ui.CamaraState
 import com.zirakusa.camara.ui.theme.CamaraColors
@@ -76,13 +75,8 @@ import com.zirakusa.familia.ui.FamiliaMcp
             Divider()
             SwitchItem(stringResource(R.string.stabilization), stringResource(R.string.stabilization_hint), state.stabilization, onChange = state::changeStabilization)
         }
-        val status = when {
-            !McpMode.remote -> stringResource(R.string.mcp_status_off)
-            McpMode.state == RelayLink.State.ONLINE -> stringResource(R.string.mcp_online)
-            McpMode.state == RelayLink.State.CONNECTING -> stringResource(R.string.mcp_connecting)
-            else -> stringResource(R.string.mcp_offline)
-        }
-        FamiliaSettingsRows({ page = it }, FamiliaMcp(McpMode.remote, status, openArka))
+        val status = stringResource(if (HubIpc.enabled) com.zirakusa.familia.R.string.familia_hub_status_on else R.string.mcp_status_off)
+        FamiliaSettingsRows({ page = it }, FamiliaMcp(HubIpc.enabled, status, ipc = true) { page = FamiliaPage.HUB })
         Text("", Modifier.padding(bottom = 16.dp))
     }
 }

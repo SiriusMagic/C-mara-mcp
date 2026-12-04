@@ -5,8 +5,6 @@
     <!-- Android 9 and older: saving photos into DCIM needs this. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
-    <!-- Modo MCP through the relay, only when the user turns it on (off by default). -->
-    <uses-permission android:name="android.permission.INTERNET" />
     <permission android:name="com.zirakusa.gatewayhub.permission.LINK" android:protectionLevel="signature"
         android:label="@string/hub_link_permission" />
     <!-- The family's orders (FAMILIA.md §10): Lucía's «toma una foto», only from apps signed with the same key. -->

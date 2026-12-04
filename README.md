@@ -17,13 +17,13 @@ pero **nunca puede hacer fotos ni grabar**.
 - Todo se guarda en la **galería, DCIM/Camera** (`IMG_…jpg`, `VID_…mp4`), como la cámara del teléfono. La miniatura abre la
   última en **Luma** (o la galería del teléfono).
 - Responde al botón de cámara y a los accesos «abrir cámara» del teléfono.
-- **Ajustes:** cuadrícula, sonido, botones de volumen, calidad y sonido del video, **Modo MCP**, Temas, privacidad y versión.
-- **Modo MCP:** `camera_settings`, `camera_recent`, `camera_shot` y, con token de lectura y escritura, `camera_settings_set`.
+- **Ajustes:** cuadrícula, sonido, botones de volumen, calidad y sonido del video, **Conexión IPC con Gateway Hub**, Temas, privacidad y versión.
+- **Herramientas para Arka (IPC firmado):** `camera_settings`, `camera_recent`, `camera_shot` y, con acceso de escritura, `camera_settings_set`.
   Solo nombres y horas, nunca las imágenes ni dónde están. Tokens `cam_…`; módulo `camera_` para Gateway Hub.
 - **Resumen para Inicio:** «3 fotos hoy · 1 video» en la pantalla «Hoy».
-- Sin anuncios ni estadísticas; internet solo para el Modo MCP (apagado de fábrica).
+- Sin anuncios ni estadísticas; sin permiso de internet.
 
-APK: [`android/Camara-0.1.0.apk`](android/Camara-0.1.0.apk) (`com.zirakusa.camara`, firmado como el resto de la familia y
+APK: [`android/Camara-0.8.0.apk`](android/Camara-0.8.0.apk) (`com.zirakusa.camara`, firmado como el resto de la familia y
 Gateway Hub).
 
 ## Compilar y probar
