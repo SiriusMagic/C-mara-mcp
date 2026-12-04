@@ -11,10 +11,9 @@
   del propio usuario: el asistente de Arka (misma firma) pregunta «¿hago la foto?» y, con su «sí», abre Cámara con una
   cuenta atrás visible de 3 s que un toque cancela (`CamaraState.voiceCapture`, orden `CAPTURE` con permiso `ACT`). Por MCP solo salen ajustes, nombres
   y horas; nunca imágenes ni rutas (`uri`).
-- Privacidad: fotos y videos van a la galería del teléfono (DCIM/Camera). Nada sale salvo por el Modo MCP que el usuario
-  active; internet es solo para eso.
+- Privacidad: fotos y videos van a la galería del teléfono (DCIM/Camera). Nada sale salvo a Arka por IPC firmado (`familia` › hub, `FAMILIA.md` §3) con el interruptor que la persona enciende; sin permiso de internet.
 - Cada herramienta MCP nueva lleva su prueba en `McpTest`: lista de herramientas, llamada correcta, argumentos malos y
-  «no encontrado». Las que cambian algo exigen token de lectura y escritura (`READ_ONLY` si no).
+  «no encontrado». Las que cambian algo exigen acceso de escritura (`READ_ONLY` si no).
 - Prohibido: `eval`, motores de scripts, SQL concatenado.
 - Firma: la de depuración del entorno, igual que el resto de la familia y Gateway Hub.
 - Cada función nueva llega con **su herramienta MCP y su intención en Arka** (o el motivo de no tenerla), y se anota en el mapa: `laucher-mcp/MCP-MAPA.md` (`FAMILIA.md` §13; `python3 tools/mcp_map.py`).
