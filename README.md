@@ -4,7 +4,7 @@ Cámara de fotos y video para Android, con acento amarillo. Parte de la familia 
 Brújula, Nivel, Reloj, Calendario, Inicio, QR, Clima, Redes y Contactos. Por MCP tu IA ve los ajustes y la lista de fotos,
 pero **nunca puede hacer fotos ni grabar**.
 
-## Estado (0.1.0)
+## Estado (0.8.0)
 
 - **Foto y Video** (FOTO · VIDEO abajo), con el botón grande: blanco para fotos, rojo para video (cuadrado al grabar, con el
   tiempo arriba).
