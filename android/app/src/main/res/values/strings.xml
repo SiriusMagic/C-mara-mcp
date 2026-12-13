@@ -108,4 +108,5 @@
     <string name="icon_hint">Cambia el icono de la pantalla de inicio. Algunos lanzadores tardan unos segundos en mostrarlo.</string>
     <string name="act_permission">Órdenes de la familia (Lucía)</string>
     <string name="mcp_no_arka">Instala Arka para activar el Modo MCP.</string>
+    <string name="exposure">Exposición</string>
 </resources>

@@ -85,9 +85,13 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
             state.zoomMin = z.minZoomRatio; state.zoomMax = z.maxZoomRatio; state.zoom = z.zoomRatio
             // A new camera was bound (lens, mode): its exposure range, and Pro and the stabilizer again.
             val control = controller.cameraControl
-            if (control != null && control !== boundControl) { boundControl = control; readExposure(); tune() }
+            if (control != null && control !== boundControl) { boundControl = control; state.clearFocus(); readExposure(); tune() }
         }
+        controller.isTapToFocusEnabled = false   // the picture's own touch layer (FocusLayer) focuses and zooms
+        controller.isPinchToZoomEnabled = false
         controller.bindToLifecycle(activity)
+        state.focusAt = { o -> focus(o) }
+        state.exposureTo = { i -> runCatching { controller.cameraControl?.setExposureCompensationIndex(i) } }
         state.shoot = { if (it == Mode.PHOTO) photo() else startVideo() }
         state.stop = { recording?.stop(); recording = null }
         state.tick = { if (state.sound) beep?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
@@ -95,6 +99,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         provider.addListener({
             val p = runCatching { provider.get() }.getOrNull() ?: return@addListener
             this.provider = p
+            findUltra(p)
             state.dualAvailable = runCatching { Dual.possible(p.availableConcurrentCameraInfos.map { set -> set.map { it.lensFacing } }) }.getOrDefault(false)
             if (state.scene == Scene.DUAL) bind()
             val manager = runCatching { ExtensionsManager.getInstanceAsync(activity, p) }.getOrNull() ?: return@addListener
@@ -103,7 +108,38 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         bind()
     }
 
-    private fun base() = if (state.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+    /** The id of the separate ultra-wide camera, if the phone gives one to apps (see [findUltra]). */
+    private var ultraId: String? = null
+
+    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    private fun base(): CameraSelector {
+        if (state.front) return CameraSelector.DEFAULT_FRONT_CAMERA
+        val id = ultraId
+        if (state.ultra && id != null) return CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_BACK)
+            .addCameraFilter { infos -> infos.filter { runCatching { androidx.camera.camera2.interop.Camera2CameraInfo.from(it).cameraId == id }.getOrDefault(false) }.ifEmpty { infos } }.build()
+        return CameraSelector.DEFAULT_BACK_CAMERA
+    }
+
+    /**
+     * Many phones hand apps the ultra-wide as a second back camera instead of zooming the main one below 1×. Its view angle
+     * (focal length over sensor width) against the main camera's says how wide it is: 0.6 → the «.6» button.
+     */
+    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    private fun findUltra(p: ProcessCameraProvider) {
+        runCatching {
+            fun k(i: androidx.camera.core.CameraInfo): Triple<String, Float, Float>? {
+                val c = androidx.camera.camera2.interop.Camera2CameraInfo.from(i)
+                val f = c.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.minOrNull() ?: return null
+                val w = c.getCameraCharacteristic(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)?.width ?: return null
+                return Triple(c.cameraId, f / w, w)
+            }
+            val backs = p.availableCameraInfos.filter { it.lensFacing == CameraSelector.LENS_FACING_BACK }
+            val main = CameraSelector.DEFAULT_BACK_CAMERA.filter(backs).firstOrNull()?.let(::k) ?: return@runCatching
+            val wide = backs.mapNotNull(::k).filter { it.first != main.first }.minByOrNull { it.second } ?: return@runCatching
+            val z = Lens.ultraZoom(main.second, wide.second) ?: return@runCatching
+            ultraId = wide.first; state.ultraZoom = z
+        }
+    }
 
     /** Which of Retrato, Noche and HDR this lens does with the maker's processing. */
     private fun available() {
@@ -176,6 +212,13 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         controller.bindToLifecycle(activity)
     }
 
+    /** Focus and meter at a point of the on-screen picture. */
+    fun focus(at: androidx.compose.ui.geometry.Offset) {
+        if (dualCapture != null) return
+        val point = view?.meteringPointFactory?.createPoint(at.x, at.y) ?: return
+        runCatching { controller.cameraControl?.startFocusAndMetering(androidx.camera.core.FocusMeteringAction.Builder(point).build()) }
+    }
+
     fun zoom(ratio: Float) {
         if (dualCapture != null) return
         if (kotlin.math.abs((controller.zoomState.value?.zoomRatio ?: 1f) - ratio) > 0.01f) controller.setZoomRatio(ratio) }
@@ -214,7 +257,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
     fun tune() {
         val control = controller.cameraControl ?: return
         val pro = state.scene == Scene.PRO
-        runCatching { control.setExposureCompensationIndex(if (pro) state.ev.coerceIn(-state.evMax, state.evMax) else 0) }
+        runCatching { control.setExposureCompensationIndex(if (pro) state.ev.coerceIn(-state.evMax, state.evMax) else state.focusEv.coerceIn(-state.evMax, state.evMax)) }
         if (extensionFor() != null) return // the maker's processing does not take Camera2 settings
         val o = CaptureRequestOptions.Builder()
         if (state.mode == Mode.VIDEO && state.stabilization)

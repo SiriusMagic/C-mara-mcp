@@ -60,7 +60,21 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
     var zoom by mutableFloatStateOf(1f)
     var zoomMin by mutableFloatStateOf(1f)
     var zoomMax by mutableFloatStateOf(1f)
-    val steps get() = Lens.steps(zoomMin, zoomMax)
+    /** A separate ultra-wide camera (zoom 0.6…) the phone lets Cámara use, and whether it is the one in use. */
+    var ultraZoom by mutableStateOf<Float?>(null)
+    var ultra by mutableStateOf(false); private set
+    /** The main camera's own maximum zoom, kept while the ultra-wide is on (its range is smaller). */
+    private var mainMax = 1f
+    /** The zoom as the person reads it: «.6» on the ultra-wide camera. */
+    val zoomShown get() = if (ultra) (ultraZoom ?: 1f) * zoom else zoom
+    val steps get() = Lens.steps(zoomMin, if (ultra) maxOf(mainMax, zoomMax) else zoomMax, if (front) null else ultraZoom)
+    /** Tap to focus: where, how bright (steps) and a number that changes with each touch so the ring knows when to fade. */
+    var focusPoint by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+    var focusEv by mutableIntStateOf(0)
+    var focusStamp by mutableIntStateOf(0)
+    /** The camera sets these: focus and meter at a point of the picture, and the exposure step. */
+    var focusAt: (androidx.compose.ui.geometry.Offset) -> Unit = {}
+    var exposureTo: (Int) -> Unit = {}
     /** Retrato's 24 / 35 / 50 mm buttons. */
     val focals get() = Portrait.steps(zoomMax)
     /** Seconds left on the self-timer, or null. */
@@ -142,13 +156,35 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
     fun changeScene(s: Scene) {
         if (recording || countdown != null) return
         if (s == Scene.DUAL && dualAvailable == false) return            // this phone can't use both cameras at once
-        if (s != scene) { scene = s; settings.scene = s; zoom = 1f }
+        if (s != scene) { scene = s; settings.scene = s; zoom = 1f; ultra = false; clearFocus() }
         panel = Panel.NONE
     }
-    fun flip() { if (!recording && scene != Scene.DUAL) { front = !front; zoom = 1f } }
+    fun flip() { if (!recording && scene != Scene.DUAL) { front = !front; zoom = 1f; ultra = false; clearFocus() } }
     /** The panel opens, or closes if it was open. */
     fun toggle(p: Panel) { panel = if (panel == p) Panel.NONE else p }
-    fun zoomTo(r: Float) { zoom = r.coerceIn(zoomMin, zoomMax) }
+    fun zoomTo(r: Float) {
+        val u = ultraZoom
+        if (u != null && !front && zoomMin >= 0.95f && scene != Scene.DUAL) {
+            if (kotlin.math.abs(r - u) < 0.06f) { if (!ultra) { mainMax = zoomMax; ultra = true }; zoom = 1f; return }
+            if (ultra) { ultra = false; zoom = r.coerceIn(1f, maxOf(mainMax, 1f)); return }
+        }
+        zoom = r.coerceIn(zoomMin, zoomMax)
+    }
+
+    /** A tap on the picture: focus and meter there, and show the ring with the sun. Not in «Video dual». */
+    fun tapFocus(p: androidx.compose.ui.geometry.Offset) {
+        if (scene == Scene.DUAL || !cameraAllowed) return
+        focusPoint = p; focusEv = 0; focusStamp++
+        focusAt(p); if (scene != Scene.PRO) exposureTo(0)
+    }
+    /** Sliding the sun: the exposure of that point (not in Pro, which has its own dial). */
+    fun focusExposure(step: Int) {
+        if (focusPoint == null || scene == Scene.PRO) return
+        val v = step.coerceIn(-evMax, evMax)
+        focusStamp++
+        if (v != focusEv) { focusEv = v; exposureTo(v) }
+    }
+    fun clearFocus() { focusPoint = null; focusEv = 0 }
 
     fun started() { recording = true; recorded = 0 }
     /** A photo or video was saved: it is the last one, and is remembered for MCP and Inicio. */

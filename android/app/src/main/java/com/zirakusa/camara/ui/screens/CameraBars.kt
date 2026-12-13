@@ -97,7 +97,7 @@ private fun CamaraState.showHdr() = scene == Scene.PHOTO && hdrAvailable
 @Composable private fun Chip(icon: ImageVector, label: String, value: String?, on: Boolean, onClick: () -> Unit) =
     Column(Modifier.width(80.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = label, onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(if (on) Color(0x33FFFFFF) else Color(0x22FFFFFF)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).liquidGlass(CircleShape, tint = if (on) .12f else .30f), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(24.dp), tint = if (on) CamaraColors.Accent else White)
         }
         Text(label, color = if (on) CamaraColors.Accent else White, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp)
@@ -129,7 +129,7 @@ private fun CamaraState.showHdr() = scene == Scene.PHOTO && hdrAvailable
 /** ← · Apagado · Activado · Auto · Linterna. */
 @Composable fun FlashRow(state: CamaraState) = Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,
     verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable(onClickLabel = stringResource(R.string.back)) { state.panel = Panel.NONE },
+    Box(Modifier.size(40.dp).liquidGlass(CircleShape).clickable(onClickLabel = stringResource(R.string.back)) { state.panel = Panel.NONE },
         contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), tint = White) }
     listOf(Flash.OFF to R.string.flash_off, Flash.ON to R.string.flash_on, Flash.AUTO to R.string.flash_auto, Flash.TORCH to R.string.flash_torch).forEach { (f, name) ->
         Chip(flashIcon(f), stringResource(name), null, state.flash == f) { state.changeFlash(f); state.panel = Panel.NONE }

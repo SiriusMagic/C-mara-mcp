@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         McpMode.onChanged = { state.reload() }
         McpMode.load(this)
         voice(intent)
-        lifecycleScope.launch { snapshotFlow { listOf(state.scene, state.front, state.hdr) }.collect { camera.bind() } }
+        lifecycleScope.launch { snapshotFlow { listOf(state.scene, state.front, state.hdr, state.ultra) }.collect { camera.bind() } }
         lifecycleScope.launch { snapshotFlow { state.flashNow }.collect { camera.flash() } }
         lifecycleScope.launch { snapshotFlow { state.ratio to state.processed }.collect { camera.resolution() } }
         lifecycleScope.launch { snapshotFlow { state.quality }.collect(camera::quality) }

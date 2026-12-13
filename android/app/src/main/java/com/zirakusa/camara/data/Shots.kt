@@ -18,8 +18,27 @@ enum class Quality(val key: String, val label: String) { HD("hd", "HD 720p"), FH
 
 /** Pure camera rules: zoom buttons, the countdown, file names and the recording clock. */
 object Lens {
-    /** The zoom buttons a camera can do: 0.5× only with an ultra-wide lens, then 1×, 2× and 5× up to its maximum. */
-    fun steps(min: Float, max: Float): List<Float> = listOf(0.5f, 1f, 2f, 5f).filter { it >= min - 0.01f && it <= max + 0.01f }.ifEmpty { listOf(1f) }
+    /**
+     * The zoom buttons a camera can do: the widest it reaches below 1× (0.5×, 0.6×… as the phone's own camera shows it), then 1×,
+     * 2× and 5× up to its maximum. A phone whose ultra-wide is a separate camera passes its [ultra] ratio (e.g. 0.6) instead.
+     */
+    fun steps(min: Float, max: Float, ultra: Float? = null): List<Float> {
+        val base = listOf(0.5f, 1f, 2f, 5f).filter { it >= min - 0.01f && it <= max + 0.01f }
+        val wide = when {
+            base.any { it < 1f } -> emptyList()
+            min < 0.95f -> listOf(kotlin.math.ceil(min * 10f - 0.001f) / 10f)
+            ultra != null && ultra < 0.95f -> listOf(Math.round(ultra * 10f) / 10f)
+            else -> emptyList()
+        }
+        return (wide + base).ifEmpty { listOf(1f) }
+    }
+
+    /** How wide a separate ultra-wide camera is compared with the main one (its view angle divided by the main's): 0.6 → «.6». Null if it isn't clearly wider. */
+    fun ultraZoom(mainFocalOverWidth: Float, ultraFocalOverWidth: Float): Float? {
+        if (mainFocalOverWidth <= 0f || ultraFocalOverWidth <= 0f) return null
+        val z = ultraFocalOverWidth / mainFocalOverWidth
+        return if (z < 0.8f && z > 0.25f) z else null
+    }
 
     /** «0.5×», «1×», «2.4×». */
     fun label(ratio: Float) = (if (ratio % 1f < 0.05f) "%d×".format(ratio.toInt()) else "%.1f×".format(java.util.Locale.ROOT, ratio))
@@ -109,5 +128,21 @@ class SharedValues(context: android.content.Context) : KeyValues {
     override fun get(key: String): String? = prefs.getString(key, null)
     override fun put(key: String, value: String?) {
         prefs.edit(commit = true) { if (value == null) remove(key) else putString(key, value) }
+    }
+}
+
+/** Tap to focus: the sun that slides up and down to change the exposure of the point you chose. Pure rules. */
+object Focus {
+    /** How long the ring stays after the last touch. */
+    const val SHOW_MS = 3500L
+
+    /** The exposure step after sliding [dragPx] (up is brighter) from [start]; [pxPerStep] pixels change it one step. */
+    fun index(start: Int, dragPx: Float, pxPerStep: Float, max: Int): Int =
+        if (pxPerStep <= 0f) start.coerceIn(-max, max) else (start - dragPx / pxPerStep).let { Math.round(it) }.coerceIn(-max, max)
+
+    /** Is a slide long and straight enough up (negative [dy]) or down to count as a swipe for the quick settings? */
+    fun swipe(dx: Float, dy: Float, minPx: Float): Int = when {
+        kotlin.math.abs(dy) < minPx || kotlin.math.abs(dy) < kotlin.math.abs(dx) * 1.5f -> 0
+        dy < 0 -> 1 else -> -1
     }
 }

@@ -1,3 +1,14 @@
+# Cámara 0.9.0: .6, enfoque con sol y ajustes en vidrio líquido
+
+- **Zoom .6:** el botón de gran angular aparece también cuando la cámara llega a 0.6× (antes solo se ofrecía 0.5×) y,
+  en teléfonos que entregan la gran angular como cámara aparte, Cámara la busca y la usa (pasa entre .6, 1×, 2× y 5×).
+- **Tocar para enfocar con exposición:** al tocar la imagen sale un anillo (enfoca y mide la luz ahí) y un sol; desliza
+  arriba o abajo para aclarar u oscurecer ese punto. El anillo se apaga solo a los pocos segundos. El pellizco para
+  hacer zoom sigue funcionando. No sale en «Video dual» y en Pro manda su propio dial de exposición.
+- **Ajustes rápidos con deslizar:** desliza hacia arriba sobre la imagen para abrirlos y hacia abajo para cerrarlos
+  (también con ˅). Sus botones, el selector de zoom y la flecha del flash pasan a vidrio líquido.
+- Sin herramienta MCP ni intención en Arka: la IA nunca maneja la cámara en vivo; es solo cómo se toca la imagen.
+
 # Cámara 0.8.0: conexión IPC con Gateway Hub
 
 - **Sin Modo MCP, relay ni tokens:** las herramientas de Cámara solo llegan a **Arka (Gateway Hub)** por IPC nativo de

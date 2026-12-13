@@ -107,4 +107,5 @@
     <string name="icon_hint">Changes the home-screen icon. Some launchers take a few seconds to show it.</string>
     <string name="act_permission">Family orders (Lucía)</string>
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
+    <string name="exposure">Exposure</string>
 </resources>

@@ -74,6 +74,7 @@ internal val Red = Color(0xFFFF453A)
     val video = state.mode == Mode.VIDEO
     Box(Modifier.fillMaxWidth().align(Alignment.Center).aspectRatio(if (video) 9f / 16f else state.ratio.w.toFloat() / state.ratio.h)) {
         actions.preview(Modifier.fillMaxSize())
+        FocusLayer(state)
         if (state.grid) Thirds()
         if (state.scene == Scene.DOCUMENT) DocumentFrame()
         if (state.flashBlink) Box(Modifier.fillMaxSize().background(Color(0xAAFFFFFF)))
@@ -152,10 +153,10 @@ private fun hint(state: CamaraState): Int? = when {
 
 /** .6 · 1× · 3, as far as the camera reaches. */
 @Composable private fun ZoomPill(state: CamaraState) {
-    if (state.steps.size > 1) Row(Modifier.clip(CircleShape).background(Glass).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (state.steps.size > 1) Row(Modifier.liquidGlass(CircleShape).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         state.steps.forEach { r ->
-            val on = kotlin.math.abs(state.zoom - r) < 0.05f
-            Text(if (on) Lens.label(state.zoom) else Lens.label(r), Modifier.size(42.dp).clip(CircleShape).background(if (on) Color(0x33FFFFFF) else Color.Transparent)
+            val on = kotlin.math.abs(state.zoomShown - r) < 0.05f
+            Text(if (on) Lens.label(state.zoomShown) else Lens.label(r), Modifier.size(42.dp).clip(CircleShape).background(if (on) Color(0x33FFFFFF) else Color.Transparent)
                 .clickable { state.zoomTo(r) }.padding(top = 11.dp), color = if (on) CamaraColors.Accent else White, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
     }
