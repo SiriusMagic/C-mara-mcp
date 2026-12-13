@@ -50,7 +50,11 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var state: CamaraState
     private lateinit var camera: Camera
-    private val allow = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions() }
+    private val allow = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permissions()
+        // Denied and Android won't ask again: «Permitir» then opens the app's permissions, so the card is never a dead end.
+        state.permissionBlocked = !state.cameraAllowed && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,7 +72,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { snapshotFlow { state.zoom }.collect(camera::zoom) }
         lifecycleScope.launch { snapshotFlow { listOf(state.ev, state.iso, state.shutter, state.balance, state.stabilization) }.collect { camera.tune() } }
         val actions = AppActions(preview = { m -> Preview(m) },
-            allow = ::ask, openLast = ::openLast, thumbnail = ::thumbnail, openArka = ::openArka)
+            allow = ::ask, openLast = ::openLast, thumbnail = ::thumbnail, openArka = ::openArka, retry = ::recreate, leave = ::finish)
         permissions()
         if (!state.cameraAllowed) ask()
         setContent {
@@ -127,10 +131,16 @@ class MainActivity : ComponentActivity() {
         state.cameraAllowed = granted(Manifest.permission.CAMERA) && (Build.VERSION.SDK_INT >= 29 || granted(Manifest.permission.WRITE_EXTERNAL_STORAGE))
         state.micAllowed = granted(Manifest.permission.RECORD_AUDIO)
     }
-    private fun ask() = allow.launch(buildList {
+    private fun ask() = if (state.permissionBlocked) appPermissions() else allow.launch(buildList {
         add(Manifest.permission.CAMERA); add(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT < 29) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }.toTypedArray())
+
+    /** Android's page of this app (Permisos), for a camera denied for good. */
+    private fun appPermissions() {
+        try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())) }
+        catch (_: ActivityNotFoundException) { state.permissionBlocked = false; allow.launch(arrayOf(Manifest.permission.CAMERA)) }
+    }
 
     /** The last photo or video, in Luma when installed, otherwise the phone's gallery. */
     private fun openLast() {
@@ -138,7 +148,7 @@ class MainActivity : ComponentActivity() {
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(last.uri.toUri(), if (last.mode == Mode.PHOTO) "image/*" else "video/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { startActivity(Intent(view).setPackage(LUMA)) } catch (_: ActivityNotFoundException) {
-            try { startActivity(view) } catch (_: ActivityNotFoundException) { Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show() }
+            try { startActivity(view) } catch (_: ActivityNotFoundException) { state.notice = com.zirakusa.camara.ui.Notice.NO_APP }
         }
     }
 

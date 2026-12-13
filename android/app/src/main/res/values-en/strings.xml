@@ -108,4 +108,10 @@
     <string name="act_permission">Family orders (Lucía)</string>
     <string name="mcp_no_arka">Install Arka to turn MCP mode on.</string>
     <string name="exposure">Exposure</string>
+    <string name="allow_blocked">Android won\'t ask again. Turn on the camera in Cámara\'s permissions.</string>
+    <string name="allow_settings">Open permissions</string>
+    <string name="camera_failed_title">Couldn\'t open the camera</string>
+    <string name="camera_failed_text">Another app may be using it. Close it and tap Try again.</string>
+    <string name="photo_failed">Couldn\'t save the photo. Try again.</string>
+    <string name="video_failed">Couldn\'t save the video. Try again.</string>
 </resources>

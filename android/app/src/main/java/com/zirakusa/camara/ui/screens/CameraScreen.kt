@@ -25,7 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cameraswitch
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -39,7 +41,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +56,10 @@ import com.zirakusa.camara.data.Portrait
 import com.zirakusa.camara.data.Scene
 import com.zirakusa.camara.ui.AppActions
 import com.zirakusa.camara.ui.CamaraState
+import com.zirakusa.camara.ui.Notice
 import com.zirakusa.camara.ui.Panel
 import com.zirakusa.camara.ui.theme.CamaraColors
+import com.zirakusa.familia.ui.FamiliaErrorState
 
 internal val White = Color.White
 internal val Glass = Color(0x55000000)
@@ -69,8 +75,13 @@ internal val Red = Color(0xFFFF453A)
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(48.dp), tint = CamaraColors.AccentText)
         Text(stringResource(R.string.allow_text), color = CamaraColors.Muted, textAlign = TextAlign.Center)
-        MainButton(stringResource(R.string.allow), onClick = actions.allow)
+        if (state.permissionBlocked) Text(stringResource(R.string.allow_blocked), color = CamaraColors.Text, textAlign = TextAlign.Center)
+        MainButton(stringResource(if (state.permissionBlocked) R.string.allow_settings else R.string.allow), onClick = actions.allow)
     }
+    // The camera would not open: what happened and a way out (Reintentar or leave), never a black screen.
+    if (state.cameraBroken) return@Box FamiliaErrorState(actions.leave, Modifier.background(CamaraColors.Background),
+        title = stringResource(R.string.camera_failed_title), message = stringResource(R.string.camera_failed_text),
+        icon = Icons.Outlined.NoPhotography, onRetry = actions.retry)
     val video = state.mode == Mode.VIDEO
     Box(Modifier.fillMaxWidth().align(Alignment.Center).aspectRatio(if (video) 9f / 16f else state.ratio.w.toFloat() / state.ratio.h)) {
         actions.preview(Modifier.fillMaxSize())
@@ -79,7 +90,9 @@ internal val Red = Color(0xFFFF453A)
         if (state.scene == Scene.DOCUMENT) DocumentFrame()
         if (state.flashBlink) Box(Modifier.fillMaxSize().background(Color(0xAAFFFFFF)))
         state.countdown?.let { Countdown(it, state.countdownFrom, Modifier.align(Alignment.Center)) }
-        hint(state)?.let { Text(stringResource(it), Modifier.align(Alignment.TopCenter).padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Glass)
+        val notice = state.notice
+        if (notice != null) NoticeLine(notice, Modifier.align(Alignment.TopCenter))
+        else hint(state)?.let { Text(stringResource(it), Modifier.align(Alignment.TopCenter).padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Glass)
             .padding(horizontal = 12.dp, vertical = 6.dp), color = White, fontSize = 14.sp) }
     }
     TopBar(state, Modifier.align(Alignment.TopCenter))
@@ -114,6 +127,20 @@ private fun hint(state: CamaraState): Int? = when {
     state.scene == Scene.DOCUMENT -> R.string.document_hint
     else -> null
 }
+
+/** What went wrong with the last shot, on the picture where the eyes are, until the next press or mode. */
+@Composable private fun NoticeLine(notice: Notice, modifier: Modifier) =
+    Row(modifier.padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Glass).padding(horizontal = 12.dp, vertical = 6.dp)
+        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp), tint = Red)
+        Text(stringResource(when (notice) {
+            Notice.PHOTO_FAILED -> R.string.photo_failed
+            Notice.VIDEO_FAILED -> R.string.video_failed
+            Notice.DUAL_FAILED -> R.string.dual_failed
+            Notice.NO_APP -> R.string.no_app
+        }), color = White, fontSize = 14.sp)
+    }
 
 /** The self-timer: the seconds left, big, inside a ring that fills as they pass, and how to cancel. */
 @Composable private fun Countdown(left: Int, from: Int, modifier: Modifier) =

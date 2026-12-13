@@ -8,7 +8,6 @@ import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.Preview
 import androidx.camera.core.ConcurrentCamera
 import androidx.camera.core.CompositionSettings
-import android.widget.Toast
 import android.media.ToneGenerator
 import android.media.AudioManager
 import android.Manifest
@@ -54,6 +53,7 @@ import com.zirakusa.camara.data.Ratio
 import com.zirakusa.camara.data.Scene
 import com.zirakusa.camara.data.Shot
 import com.zirakusa.camara.ui.CamaraState
+import com.zirakusa.camara.ui.Notice
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
 import androidx.camera.video.Quality as VideoQuality
@@ -90,6 +90,8 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         controller.isTapToFocusEnabled = false   // the picture's own touch layer (FocusLayer) focuses and zooms
         controller.isPinchToZoomEnabled = false
         controller.bindToLifecycle(activity)
+        // The camera could not be opened (another app holds it, it is disabled or broken): say so, with Reintentar.
+        controller.initializationFuture.addListener({ if (runCatching { controller.initializationFuture.get() }.isFailure) state.cameraBroken = true }, main)
         state.focusAt = { o -> focus(o) }
         state.exposureTo = { i -> runCatching { controller.cameraControl?.setExposureCompensationIndex(i) } }
         state.shoot = { if (it == Mode.PHOTO) photo() else startVideo() }
@@ -97,7 +99,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         state.tick = { if (state.sound) beep?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
         val provider = ProcessCameraProvider.getInstance(activity)
         provider.addListener({
-            val p = runCatching { provider.get() }.getOrNull() ?: return@addListener
+            val p = runCatching { provider.get() }.getOrNull() ?: run { state.cameraBroken = true; return@addListener }
             this.provider = p
             findUltra(p)
             state.dualAvailable = runCatching { Dual.possible(p.availableConcurrentCameraInfos.map { set -> set.map { it.lensFacing } }) }.getOrDefault(false)
@@ -196,7 +198,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
         }.isSuccess
         if (!ok) {
             runCatching { p.unbindAll() }; view?.controller = controller; controller.bindToLifecycle(activity)
-            state.dualAvailable = false; state.changeScene(Scene.VIDEO); Toast.makeText(activity, R.string.dual_failed, Toast.LENGTH_LONG).show()
+            state.dualAvailable = false; state.changeScene(Scene.VIDEO); state.notice = Notice.DUAL_FAILED
             return
         }
         dualPreview = preview; dualCapture = capture
@@ -294,7 +296,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
                 state.flashBlink = false
                 r.savedUri?.let { state.saved(Shot(0, it.toString(), name, Mode.PHOTO, System.currentTimeMillis())) }
             }
-            override fun onError(e: ImageCaptureException) { state.flashBlink = false; state.failed() }
+            override fun onError(e: ImageCaptureException) { state.flashBlink = false; state.failed(Mode.PHOTO) }
         })
     }
 
@@ -311,10 +313,10 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
                 }.getOrNull()
                 main.execute {
                     state.flashBlink = false
-                    if (uri != null) state.saved(Shot(0, uri.toString(), name, Mode.PHOTO, System.currentTimeMillis())) else state.failed()
+                    if (uri != null) state.saved(Shot(0, uri.toString(), name, Mode.PHOTO, System.currentTimeMillis())) else state.failed(Mode.PHOTO)
                 }
             }
-            override fun onError(e: ImageCaptureException) { main.execute { state.flashBlink = false; state.failed() } }
+            override fun onError(e: ImageCaptureException) { main.execute { state.flashBlink = false; state.failed(Mode.PHOTO) } }
         })
     }
 
@@ -337,7 +339,7 @@ class Camera(private val activity: ComponentActivity, private val state: CamaraS
                 if (state.sound) sound.play(MediaActionSound.STOP_VIDEO_RECORDING)
                 if (!e.hasError() || e.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE)
                     state.saved(Shot(0, e.outputResults.outputUri.toString(), name, Mode.VIDEO, System.currentTimeMillis(), e.recordingStats.recordedDurationNanos / 1_000_000_000))
-                else state.failed()
+                else state.failed(Mode.VIDEO)
             }
         }
     }
