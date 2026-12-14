@@ -17,6 +17,10 @@ class AppActions(
     /** A small picture of [Shot] for the button next to the shutter (read on the phone, off the main thread); null if none. */
     val thumbnail: suspend (Shot) -> ImageBitmap? = { null },
     val openArka: () -> Unit = {},
+    /** The camera could not be opened: try again (the activity starts the camera anew)… */
+    val retry: () -> Unit = {},
+    /** …or leave Cámara. */
+    val leave: () -> Unit = {},
 )
 
 @Composable fun CamaraApp(state: CamaraState, actions: AppActions = AppActions()) = when (state.page) {

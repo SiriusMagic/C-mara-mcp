@@ -17,6 +17,7 @@ import com.zirakusa.camara.data.Shot
 import com.zirakusa.camara.data.Shots
 import com.zirakusa.camara.data.Timer
 import com.zirakusa.camara.ui.CamaraState
+import com.zirakusa.camara.ui.Notice
 import com.zirakusa.camara.ui.Panel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -164,5 +165,16 @@ class CameraTest {
         state.dualAvailable = false; state.changeScene(Scene.DUAL); assertEquals(Scene.PHOTO, state.scene)
         state.dualAvailable = true; state.changeScene(Scene.DUAL); assertEquals(Scene.DUAL, state.scene); assertEquals(Mode.VIDEO, state.mode)
         val front = state.front; state.flip(); assertEquals(front, state.front)                 // both cameras are already on
+    }
+
+    /** A shot that could not be saved is said on the picture (never lost in silence) until the next press, shot or mode. */
+    @Test fun failedShotsAreSaid() {
+        val state = CamaraState(MapValues())
+        state.cameraAllowed = true
+        state.failed(Mode.PHOTO); assertEquals(Notice.PHOTO_FAILED, state.notice)
+        state.press(); assertNull(state.notice)                                                 // trying again clears it
+        state.started(); state.failed(Mode.VIDEO); assertEquals(Notice.VIDEO_FAILED, state.notice); assertFalse(state.recording)
+        state.saved(Shot(0, "content://media/3", "IMG.jpg", Mode.PHOTO, 0)); assertNull(state.notice)
+        state.notice = Notice.NO_APP; state.changeScene(Scene.NIGHT); assertNull(state.notice)
     }
 }

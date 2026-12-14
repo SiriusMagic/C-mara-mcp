@@ -93,4 +93,23 @@ class ScreenshotsTest {
         compose.onNodeWithText("35 MM").assertExists()
         shot("portrait")
     }
+
+    /** «Estados y errores»: the permission denied for good, a camera that won't open (with a way out) and a lost photo. */
+    @Test fun errorStates() {
+        val state = CamaraState(MapValues())
+        var retried = 0; var left = 0
+        val actions = AppActions(preview = fake.preview, retry = { retried++ }, leave = { left++ })
+        state.permissionBlocked = true
+        compose.setContent { CamaraTheme(state.themeMode, state.accent) { CamaraApp(state, actions) } }
+        compose.onNodeWithText("Abrir permisos").assertExists()
+        shot("permission-blocked")
+        state.cameraAllowed = true; state.cameraBroken = true
+        compose.onNodeWithText("No se pudo abrir la cámara").assertExists()
+        shot("camera-failed")
+        compose.onNodeWithText("Reintentar").performClick(); assertEquals(1, retried)
+        compose.onNodeWithText("Volver").performClick(); assertEquals(1, left)
+        state.cameraBroken = false; state.failed(Mode.PHOTO)
+        compose.onNodeWithText("No se pudo guardar la foto. Prueba otra vez.").assertExists()
+        shot("photo-failed")
+    }
 }

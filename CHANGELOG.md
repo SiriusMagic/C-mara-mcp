@@ -1,3 +1,11 @@
+## Sin publicar
+
+- **Cámara que no abre:** si otra app tiene la cámara o falla al abrirse, sale «No se pudo abrir la cámara» con «Reintentar» y «Volver» (antes, pantalla negra).
+- **Foto o video que no se guarda:** lo dice sobre la imagen («No se pudo guardar la foto. Prueba otra vez.») hasta el siguiente disparo (antes, nada).
+- «Video dual» que no abre y «No hay una app para esto» se dicen sobre la imagen en vez de un aviso que se va solo.
+- **Permiso negado para siempre:** la tarjeta lo explica y «Abrir permisos» lleva a los permisos de Cámara (antes, «Permitir» no hacía nada).
+- Sin herramienta MCP ni intención en Arka: son avisos de la pantalla, no funciones nuevas.
+
 # Cámara 0.9.0: .6, enfoque con sol y ajustes en vidrio líquido
 
 - **Zoom .6:** el botón de gran angular aparece también cuando la cámara llega a 0.6× (antes solo se ofrecía 0.5×) y,

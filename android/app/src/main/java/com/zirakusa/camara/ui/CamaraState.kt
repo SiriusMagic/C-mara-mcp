@@ -33,6 +33,9 @@ enum class Panel { NONE, QUICK, FLASH, MORE }
 /** The value Pro is changing. */
 enum class Dial { EV, ISO, SHUTTER, BALANCE }
 
+/** What went wrong, said on the picture until the next press or mode («Estados y errores»: never only a toast). */
+enum class Notice { PHOTO_FAILED, VIDEO_FAILED, DUAL_FAILED, NO_APP }
+
 /**
  * The only owner of Cámara's state: photo or video, flash, timer, ratio, zoom, the countdown, the recording and the last
  * shot, and the settings. The activity does the real camera work through [shoot] and [stop]; [launch] runs the countdown.
@@ -92,6 +95,12 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
     var micAllowed by mutableStateOf(false)
     /** A white blink when a photo is taken. */
     var flashBlink by mutableStateOf(false)
+    /** The last thing that went wrong (shown on the picture), or null. */
+    var notice by mutableStateOf<Notice?>(null)
+    /** The camera could not be opened (another app has it, it is disabled or broken): the screen says so, with Reintentar. */
+    var cameraBroken by mutableStateOf(false)
+    /** Android will not ask for the camera again (denied for good): «Permitir» opens the app's permissions instead. */
+    var permissionBlocked by mutableStateOf(false)
 
     var flash by mutableStateOf(settings.flash); private set
     var timer by mutableStateOf(settings.timer); private set
@@ -126,6 +135,7 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
     fun press() = press(timer.seconds)
 
     private fun press(seconds: Int) {
+        notice = null
         when {
             recording -> stop()
             countdown != null -> countdown = null
@@ -156,7 +166,7 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
     fun changeScene(s: Scene) {
         if (recording || countdown != null) return
         if (s == Scene.DUAL && dualAvailable == false) return            // this phone can't use both cameras at once
-        if (s != scene) { scene = s; settings.scene = s; zoom = 1f; ultra = false; clearFocus() }
+        if (s != scene) { scene = s; settings.scene = s; zoom = 1f; ultra = false; clearFocus(); notice = null }
         panel = Panel.NONE
     }
     fun flip() { if (!recording && scene != Scene.DUAL) { front = !front; zoom = 1f; ultra = false; clearFocus() } }
@@ -188,8 +198,9 @@ class CamaraState(private val kv: KeyValues, private val launch: (suspend () -> 
 
     fun started() { recording = true; recorded = 0 }
     /** A photo or video was saved: it is the last one, and is remembered for MCP and Inicio. */
-    fun saved(s: Shot) { recording = false; last = shots.add(s) }
-    fun failed() { recording = false }
+    fun saved(s: Shot) { recording = false; last = shots.add(s); notice = null }
+    /** A photo or video ([m]) could not be saved: said on the picture, so it is never lost in silence. */
+    fun failed(m: Mode = mode) { recording = false; notice = if (m == Mode.VIDEO) Notice.VIDEO_FAILED else Notice.PHOTO_FAILED }
     fun forget(alive: (Shot) -> Boolean) { shots.keep(alive); last = shots.list().firstOrNull() }
 
     fun changeFlash(f: Flash) { flash = f; settings.flash = f }
