@@ -1,4 +1,4 @@
-## Sin publicar
+# Cámara 0.9.1: estados y errores
 
 - **Cámara que no abre:** si otra app tiene la cámara o falla al abrirse, sale «No se pudo abrir la cámara» con «Reintentar» y «Volver» (antes, pantalla negra).
 - **Foto o video que no se guarda:** lo dice sobre la imagen («No se pudo guardar la foto. Prueba otra vez.») hasta el siguiente disparo (antes, nada).
